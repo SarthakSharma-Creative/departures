@@ -1,0 +1,1176 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Departures</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A quiet editorial scroll piece on the split-flap display, from the Solari clockmakers of Friuli to the last station boards. A Three.js scene of 180 flap tiles forms a clock, a roll of cards, a dates board and a falling station board as you scroll. Animated headings, chapter index, smooth scrolling. Similar to an airport departure board or a Vestaboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+  /* Layout: a quiet grey editorial column. One black split-flap object per idea; a WebGL board of tiles sits behind the text. */
+  :root {
+    --bg: #e6e8ea; --fg: #111214; --muted: #5d636a; --line: #c4c8cd; --panel: #eef0f2; --edge: #b6bbc1;
+    --face: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ink: #f3f3f0;
+    --c-r: #d9422f; --c-o: #ee7d1f; --c-y: #f2c514; --c-g: #3e9a56; --c-b: #2d6cd2; --c-v: #7b4cc3; --c-w: #ecece7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0b0b0d; --fg: #ebebed; --muted: #8a9098; --line: #26282c; --panel: #121215; --edge: #2c2e33; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #0b0b0d; --fg: #ebebed; --muted: #8a9098; --line: #26282c; --panel: #121215; --edge: #2c2e33; color-scheme: dark; }
+
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 400 17px/1.6 var(--face); -webkit-font-smoothing: antialiased;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .mono { font: 400 11px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  p { margin: 0 0 1em; max-width: 54ch; }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line); }
+  a:hover { text-decoration-color: var(--fg); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; }
+  h1 { font: 500 clamp(60px, 13vw, 176px)/0.86 var(--face); letter-spacing: -0.055em; margin-left: -0.04em; }
+  h2 { font: 600 clamp(30px, 4.6vw, 60px)/1.02 var(--face); letter-spacing: -0.035em; max-width: 15ch; margin-bottom: 22px; }
+  h3 { font: 600 clamp(22px, 2.6vw, 32px)/1.1 var(--face); letter-spacing: -0.025em; margin-bottom: 12px; }
+  .sec { padding-top: clamp(72px, 12vw, 150px); }
+  .sec-h { --s: 1; position: relative; display: flex; justify-content: space-between; gap: 16px; padding-top: 14px; margin-bottom: clamp(28px, 5vw, 60px); }
+
+  /* ---------- the physical board ---------- */
+  .board { --h: calc(var(--w) * 1.4); display: flex; flex-direction: column; gap: var(--gap, 4px); }
+  .row { display: flex; gap: var(--gap, 4px); }
+  .frame {
+    display: inline-block; max-width: 100%; box-sizing: border-box;
+    padding: var(--pad, 12px) var(--pad, 12px) calc(var(--pad, 12px) * 0.7);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #141416, #0a0a0b);
+    box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.07), 0 36px 60px -34px rgba(0,0,0,0.6), 0 3px 8px rgba(0,0,0,0.22);
+  }
+  .tile {
+    position: relative; flex: none; width: var(--w); height: var(--h);
+    perspective: calc(var(--h) * 4.5);
+    font: 600 calc(var(--h) * 0.72)/1 var(--face); font-variant-numeric: tabular-nums;
+    letter-spacing: 0; text-transform: none; color: var(--ink);
+  }
+  .tile::before, .tile::after { content: ""; position: absolute; top: calc(50% - 3px); width: 3px; height: 6px; background: #040405; z-index: 6; }
+  .tile::before { left: -1px; border-radius: 0 2px 2px 0; }
+  .tile::after { right: -1px; border-radius: 2px 0 0 2px; }
+  .half { position: absolute; left: 0; right: 0; height: calc(50% - 1px); overflow: hidden; --r: calc(var(--h) * 0.075); }
+  .t { top: 0; border-radius: var(--r) var(--r) 1px 1px; background: linear-gradient(180deg, #2c2c30, #1e1e21); }
+  .b { bottom: 0; border-radius: 1px 1px var(--r) var(--r); background: linear-gradient(180deg, #19191c, #222225); }
+  .half span { position: absolute; left: 0; right: 0; height: var(--h); display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+  .t span { top: 0; } .b span { bottom: 0; }
+  .shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 2; }
+  .flap-h { backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; }
+  .ft { z-index: 3; transform-origin: 50% 100%; }
+  .fb { z-index: 4; transform-origin: 50% 0; transform: rotateX(90deg); }
+  .half[data-c="r"] { background: var(--c-r); } .half[data-c="o"] { background: var(--c-o); }
+  .half[data-c="y"] { background: var(--c-y); } .half[data-c="g"] { background: var(--c-g); }
+  .half[data-c="b"] { background: var(--c-b); } .half[data-c="v"] { background: var(--c-v); }
+  .half[data-c="w"] { background: var(--c-w); }
+  .half.t[data-c]::after, .half.b[data-c]::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .half.t[data-c]::after { background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(0,0,0,0.08)); }
+  .half.b[data-c]::after { background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.06)); }
+
+  .b-hero { --w: clamp(48px, 15vw, 176px); --gap: clamp(3px, 0.6vw, 8px); --pad: clamp(10px, 1.8vw, 24px); }
+  .b-year { --w: clamp(22px, 6.4vw, 42px); --gap: 3px; --pad: 10px; }
+  .b-stat { --w: clamp(20px, 2.9vw, 34px); --gap: 3px; --pad: 10px; }
+  .b-read { --w: clamp(48px, 7vw, 84px); --gap: 3px; --pad: 8px; }
+
+  /* ---------- masthead and hero ---------- */
+  .mast { display: flex; justify-content: space-between; gap: 16px; padding-block: 22px; }
+  .hero { padding-top: clamp(28px, 6vw, 72px); }
+  .hero-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px clamp(28px, 5vw, 72px); align-items: end; margin-top: clamp(28px, 5vw, 56px); }
+  .hero-side { min-width: 0; padding-bottom: 6px; }
+  .hero-cap { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 14px; }
+  .hero-cap li { display: grid; gap: 2px; opacity: 0.38; transition: opacity 0.6s; }
+  .hero-cap li.on { opacity: 1; }
+  .hero-cap li span:last-child { font-weight: 500; letter-spacing: -0.01em; }
+  @media (max-width: 899px) { .hero-grid { grid-template-columns: minmax(0, 1fr); align-items: start; } }
+
+  /* ---------- the roll ---------- */
+  .roll { height: 340vh; margin-top: clamp(72px, 12vw, 150px); border-top: 1px solid var(--line); }
+  .pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-items: center; box-sizing: border-box; padding-block: 24px; }
+  .roll-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 5vw, 80px); align-items: center; }
+  .figs { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); gap: 20px; margin-top: 28px; color: var(--fg); }
+  .figs figure { margin: 0; } .figs figcaption { margin-top: 6px; }
+  .roll-stage { --ch: 52px; --cw: 176px; --R: calc(var(--ch) * 5.75); position: relative; height: min(76svh, 620px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; perspective: 1500px; }
+  .drum-wrap { display: grid; place-items: center; height: 100%; min-width: 0; }
+  .drum { position: relative; width: var(--cw); height: var(--ch); transform-style: preserve-3d; will-change: transform; }
+  .card {
+    position: absolute; inset: 0; display: grid; place-items: center; border-radius: 5px;
+    background: linear-gradient(180deg, #303034, #1c1c1f); color: var(--ink);
+    font: 600 calc(var(--ch) * 0.8)/1 var(--face);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    transform: rotateX(calc(var(--i) * 10deg)) translateZ(var(--R));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+  }
+  .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: calc(var(--d, 1) * 0.62); }
+  .card.front { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.32); }
+  .flange { position: absolute; left: 50%; top: 50%; width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1); border-radius: 50%; border: 1px solid var(--muted); opacity: 0.55; }
+  .flange.l { transform: rotateY(90deg) translateZ(calc(var(--cw) / -2 - 16px)); }
+  .flange.r { transform: rotateY(90deg) translateZ(calc(var(--cw) / 2 + 16px)); }
+  .axle { position: absolute; left: -34px; right: -34px; top: 50%; height: 4px; margin-top: -2px; background: var(--fg); border-radius: 2px; opacity: 0.8; }
+  .read { display: grid; gap: 10px; justify-items: start; }
+  @media (max-width: 899px) {
+    .roll-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .roll-stage { --ch: 34px; --cw: 128px; height: min(46svh, 380px); grid-template-columns: minmax(0, 1fr) auto; }
+    .figs { display: none; }
+    .roll-text p.more { display: none; }
+    .roll h2 { margin-bottom: 12px; font-size: 30px; }
+  }
+
+  /* ---------- dates ---------- */
+  .tl-row { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 20px 48px; padding-block: clamp(34px, 9vh, 90px); border-top: 1px solid var(--line); opacity: 0.3; transition: opacity 0.6s; cursor: default; }
+  .tl-row.on { opacity: 1; }
+  .tl-row p { margin: 0; }
+  @media (max-width: 719px) { .tl-row { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- numbers ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; }
+  .stat { display: grid; gap: 14px; align-content: start; justify-items: start; }
+  .stat p { margin: 0; font-size: 15px; line-height: 1.5; max-width: 26ch; }
+  @media (max-width: 959px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ---------- last board ---------- */
+  .last { height: 330vh; margin-top: clamp(72px, 12vw, 150px); border-top: 1px solid var(--line); }
+  .last-grid { display: grid; gap: clamp(18px, 4vh, 40px); justify-items: start; }
+  .last-host { width: 100%; display: grid; justify-items: center; }
+  .phases { display: flex; gap: 8px; width: 100%; }
+  .phases > div { flex: 1 1 0; border-top: 2px solid var(--line); padding-top: 8px; transition: border-color 0.4s, color 0.4s; }
+  .phases > div.on { border-color: var(--fg); color: var(--fg); }
+
+  .sources { padding-block: clamp(72px, 10vw, 120px) clamp(72px, 10vw, 120px); }
+  .sources ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
+  .sources .foot { margin-top: 36px; max-width: 70ch; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .tl-row, .hero-cap li { transition: none; } }
+</style><style>
+  /* v2: a fixed WebGL stage sits behind the page. The page text floats over it. */
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
+  html.gl #gl { display: block; }
+  .mast, main, footer, .band { position: relative; z-index: 1; }
+  html.gl h1.t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  h1.t { margin-bottom: 32px; }
+  .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+  .i { display: inline-block; will-change: transform; }
+  .copy { max-width: 460px; }
+  @media (max-width: 899px) { .copy { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 16px; border-radius: 10px; } }
+
+  .s-hero { position: relative; min-height: 150svh; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 8vh; }
+  .hero-copy { display: grid; gap: 4px; }
+  .hero-cap { margin: 0 0 20px; }
+  .hero-copy p { font-size: 16px; line-height: 1.55; }
+  .scrollcue { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(100svh - 84px); display: inline-flex; gap: 10px; align-items: center; }
+  .scrollcue::after { content: ""; width: 1px; height: 28px; background: var(--fg); transform-origin: top; animation: cue 1.8s ease-in-out infinite; }
+  @keyframes cue { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+  .band { overflow: hidden; padding-block: clamp(36px, 6vw, 90px); }
+  .band-in { display: flex; gap: 0.5em; width: max-content; white-space: nowrap; font: 600 clamp(64px, 13vw, 190px)/1 var(--face); letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1px var(--fg); will-change: transform; }
+  .band-in span:nth-child(even) { color: var(--fg); -webkit-text-stroke: 0; }
+
+  .s-roll { position: relative; }
+  .s-roll .wrap { min-height: 230vh; }
+  .roll-text { position: sticky; top: 20vh; }
+  .figs { grid-template-columns: repeat(3, minmax(0, 84px)); }
+  @media (max-width: 899px) { .figs { display: none; } .roll-text p.more { display: none; } .s-roll .wrap { min-height: 170vh; } .roll-text { top: auto; bottom: 0; position: sticky; margin-top: 100vh; } }
+
+  .tl-row { perspective: 900px; opacity: 0.34; }
+  .tl-row > div:last-child { max-width: 400px; } .tl-row .frame { justify-self: start; align-self: start; } .tl-row { grid-template-columns: minmax(0, 270px) minmax(0, 1fr); }
+  @media (max-width: 719px) { .tl-row > div:last-child { background: color-mix(in srgb, var(--bg) 84%, transparent); padding: 14px; border-radius: 10px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); } }
+  .s-stats { min-height: 175vh; }
+  .s-stats .inner { position: sticky; top: 14vh; max-width: 600px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 24px; }
+  @media (max-width: 899px) { .s-stats .inner { top: 38vh; } }
+  .last .pin { align-items: stretch; }
+  .last-grid { height: 100%; grid-template-rows: auto 1fr auto; align-content: stretch; }
+  .last-copy { max-width: 520px; }
+  .s-end { padding-top: 82vh; min-height: 150vh; }
+  @media (max-width: 899px) { .s-end { padding-top: 78vh; } .s-end h2 { background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 8px 14px; border-radius: 10px; margin-inline: -14px; width: fit-content; } .statement { background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 14px; border-radius: 10px; margin-inline: -14px; } }
+</style>
+<style>
+  /* v3: layers. ghost type behind the canvas, tiles in the middle, pins and text in front. */
+  .ghosts { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .ghosts span { position: absolute; left: 50%; top: 50%; opacity: 0; font: 600 clamp(190px, 38vw, 600px)/0.8 var(--face); letter-spacing: -0.07em; color: transparent; -webkit-text-stroke: 1px var(--muted); white-space: nowrap; will-change: transform, opacity; }
+  .pins { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+  .pin { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+  .pin i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 14%, transparent); }
+  .pin b { position: absolute; top: 0; height: 1px; width: 56px; background: var(--fg); opacity: 0.6; }
+  .pin span { position: absolute; top: -9px; white-space: nowrap; font: 400 10px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); background: var(--bg); padding: 5px 7px; border: 1px solid var(--line); }
+  .pin.r b { left: 4px; } .pin.r span { left: 62px; }
+  .pin.l b { right: 4px; } .pin.l span { right: 62px; }
+  .kicker { display: flex; gap: 14px; margin-bottom: 18px; } .kicker b { font-weight: 400; color: var(--fg); }
+  .s-pin .wrap { min-height: 210vh; }
+  .chap { position: sticky; top: 22vh; }
+  .yr { font: 600 clamp(54px, 7vw, 96px)/0.9 var(--face); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .tl-row { grid-template-columns: minmax(0, 250px) minmax(0, 1fr) !important; min-height: 92vh; align-content: center; }
+  .s-dates .lede { margin-bottom: 18px; }
+  @media (max-width: 899px) {
+    .s-pin .wrap { min-height: 190vh; }
+    .chap { top: 54svh; }
+    .chap p.more { display: none; }
+    .s-dates .lede { display: none; }
+  }
+  @media (max-width: 719px) {
+    .tl-row { grid-template-columns: minmax(0, 1fr) !important; min-height: 140svh; align-content: end; padding-block: 0 28px; border-top: 0; gap: 8px; }
+    .yr { font-size: 52px; }
+    .tl-row > div:last-child { max-width: none; }
+    .pin span { font-size: 9px; padding: 4px 5px; } .pin b { width: 30px; } .pin.r span { left: 36px; } .pin.l span { right: 36px; }
+  }
+</style>
+
+<style>
+  /* v4: masthead, chapter index, progress hairline, split text, grain and vignette. */
+  :root { --vig: rgba(10, 12, 16, 0.12); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --vig: rgba(0, 0, 0, 0.5); } }
+  :root[data-theme="dark"] { --vig: rgba(0, 0, 0, 0.5); }
+  .mh { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); z-index: 60; height: 54px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  }
+  .mh-mark { font: 400 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; } .mh-mark span { color: var(--muted); }
+  .mh-nav { display: flex; gap: clamp(12px, 2.4vw, 30px); }
+  .mh-nav a { display: flex; gap: 7px; align-items: baseline; text-decoration: none; color: var(--muted); font: 400 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.5s; padding-block: 8px; }
+  .mh-nav a b { font-weight: 400; }
+  .mh-nav a:hover, .mh-nav a.on { color: var(--fg); }
+  .mh-meta { white-space: nowrap; }
+  .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--fg); transform-origin: 0 50%; transform: scaleX(0); }
+  @media (max-width: 899px) { .mh-nav a span { display: none; } .mh-meta { display: none; } }
+  @media (max-width: 420px) { .mh-nav { gap: 11px; } .mh-mark span { display: none; } }
+
+  .sec-h::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); transform-origin: 0 50%; transform: scaleX(var(--s)); }
+  .sw { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.1em 0.05em 0.16em; margin: -0.1em -0.05em -0.16em; }
+  .sc { display: inline-block; will-change: transform, filter; }
+  .ln { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+  .li { display: block; will-change: transform; }
+  .fw { display: inline-block; }
+  .statement { font: 500 clamp(26px, 3.7vw, 54px)/1.14 var(--face); letter-spacing: -0.035em; max-width: 24ch; margin: 0 0 clamp(36px, 7vw, 80px); text-wrap: balance; }
+  .end-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .totop { font: 400 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 12px 18px; cursor: pointer; transition: border-color 0.4s; }
+  .totop:hover { border-color: var(--fg); }
+  .sources .wm { margin-top: 56px; font: 600 clamp(48px, 15vw, 210px)/0.82 var(--face); letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1px var(--muted); user-select: none; }
+  @media (max-width: 899px) { .sources ol, .sources .foot { background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 12px; border-radius: 10px; } .sources ol { margin-inline: -12px; } .sources .foot { margin-inline: -12px; } }
+  .vig { position: fixed; inset: 0; z-index: 44; pointer-events: none; background: radial-gradient(125% 95% at 50% 46%, transparent 52%, var(--vig) 100%); }
+  .grain { position: fixed; left: -50%; top: -50%; width: 200%; height: 200%; z-index: 70; pointer-events: none; opacity: 0.16; mix-blend-mode: overlay; will-change: transform;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 1s steps(5) infinite; }
+  @keyframes grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-4%, 3%); } 40% { transform: translate(3%, -5%); } 60% { transform: translate(-5%, -2%); } 80% { transform: translate(4%, 4%); } 100% { transform: translate(0, 0); } }
+  @media (prefers-reduced-motion: reduce) { .grain { animation: none; } .mh-nav a { transition: none; } }
+</style>
+
+<div class="ghosts" id="ghosts" aria-hidden="true"><span>1948</span><span>1725</span><span>1948</span><span>1956</span><span>300</span><span>2019</span><span>2026</span></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="pins" id="pins" aria-hidden="true"></div>
+
+<header class="mh" id="mh">
+  <a class="mh-mark" href="#top" data-go="#top"><span>Made by </span>studio.sarthak</a>
+  <nav class="mh-nav" aria-label="Chapters">
+    <a href="#s1" data-go="#s1"><b>I</b><span>Pesariis</span></a>
+    <a href="#s2" data-go="#s2"><b>II</b><span>Udine</span></a>
+    <a href="#s3" data-go="#s3"><b>III</b><span>Boards</span></a>
+    <a href="#s4" data-go="#s4"><b>IV</b><span>Numbers</span></a>
+    <a href="#s5" data-go="#s5"><b>V</b><span>30th Street</span></a>
+    <a href="#s6" data-go="#s6"><b>End</b></a>
+  </nav>
+  <span class="mono mh-meta">Departures &middot; 1725 &ndash; 2026</span>
+  <i class="prog" id="prog"></i>
+</header>
+<div class="vig" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<main id="top">
+<section class="wrap s-hero" id="s0" aria-labelledby="t">
+  <h1 class="t" id="t">Departures</h1>
+  <div class="hero-copy copy">
+    <ol class="hero-cap" id="hero-cap">
+      <li class="on"><span class="mono">1725 &middot; Pesariis, Friuli</span><span>The Solari family makes tower clocks.</span></li>
+      <li><span class="mono">1948 &middot; Udine</span><span>Remigio Solari invents the split-flap system.</span></li>
+    </ol>
+    <p>A clockmaking family in Friuli taught a machine to carry words instead of numbers. For decades stations and airports spoke through its click. Then the click stopped. This is where it started, how it worked, and who still builds it.</p>
+    <span class="mono scrollcue">Scroll</span>
+  </div>
+</section>
+
+<div class="band" aria-hidden="true"><div class="band-in"><span>Solari</span><span>Udine 1948</span><span>Cifra 3</span><span>Vestaboard</span><span>Solari</span><span>Udine 1948</span><span>Cifra 3</span><span>Vestaboard</span></div></div>
+
+
+<section class="s-pin s-clock" id="s1" aria-labelledby="clock-h">
+  <div class="wrap">
+    <div class="chap copy">
+      <div class="mono kicker"><b>Chapter I</b><span>Pesariis, 1725</span></div>
+      <h2 id="clock-h">Time came first.</h2>
+      <p>The Solari family made tower clocks in Pesariis, a village in Friuli, from 1725. In 1867 Giovanni Battista Solari turned the workshop into a factory.</p>
+      <p class="more">A clock is a machine that changes a number on schedule. Everything on this page is that idea, taught to carry words. The clock on the right is built from tiles and reads your time.</p>
+    </div>
+  </div>
+</section>
+
+<section class="s-pin s-roll" id="s2" aria-labelledby="roll-h">
+  <div class="wrap">
+    <div class="chap copy">
+      <div class="mono kicker"><b>Chapter II</b><span>Udine, 1948</span></div>
+      <h2 id="roll-h">A roll of cards.</h2>
+      <p>In 1948 Remigio Solari, working in Udine, invents the split-flap system.</p>
+      <p>Inside each module is a spool carrying a stack of flaps. Every flap has half of one character on its front and half of the next on its back. A motor turns the spool one step at a time.</p>
+      <p class="more">The upper flap drops, the next character appears above it, and the fallen flap lands on the one below. That landing is the click. To reach a distant character the module keeps turning, so A to Z takes the whole alphabet, and a changing board is loud.</p>
+      <div class="figs" aria-label="One flip in three positions" id="figs"></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec s-dates" id="s3" aria-labelledby="dates-h">
+  <div class="sec-h"><span class="mono">Chapter III</span><span class="mono">1956 &ndash; 2025</span></div>
+  <h2 id="dates-h">The age of boards.</h2>
+  <p class="lede copy">From 1956 the system leaves the clock and enters the station. By 1980 it runs at JFK, Paris Saint-Lazare, Hong Kong Kai Tak and Milan. Beside the text, the tiles are rebuilt into something new for every date.</p>
+  <div style="height:clamp(20px,4vw,48px)"></div>
+  <div id="tl">
+    <article class="tl-row">
+      <div class="yr">1725</div>
+      <div><span class="mono">Pesariis, Friuli</span><h3>Tower clocks</h3><p>The Solari family starts making tower clocks in the village of Pesariis. The workshop is still the root of the company.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">1948</div>
+      <div><span class="mono">Udine</span><h3>The split-flap system</h3><p>Remigio Solari, working in Udine, invents the split-flap system. In the early 1950s the first displays carry 40 flaps and show letters and numbers.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">1956</div>
+      <div><span class="mono">Liège, Belgium</span><h3>First moving sign</h3><p>A Solari moving sign is installed at Liège station. The same year, the Cifra 5 clock wins the Compasso d&rsquo;Oro.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">1965</div>
+      <div><span class="mono">Cifra 3</span><h3>A clock that reached a museum</h3><p>Gino Valle designs the Cifra 3, with numerals by Massimo Vignelli. It runs on a roll of 48 pallets. It later enters the collection of the Museum of Modern Art.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">1967</div>
+      <div><span class="mono">New York</span><h3>Penn Station</h3><p>A board goes up at Penn Station and stays until 1985. By 1980 Solari boards also run at JFK, Paris Saint-Lazare, Hong Kong Kai Tak and Milan.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">1994</div>
+      <div><span class="mono">Udine</span><h3>A relaunch</h3><p>Massimo Paniccia acquires Solari and relaunches it. Four years later it reunites with Fratelli Solari di Pesariis.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">2012</div>
+      <div><span class="mono">Paris Gare du Nord</span><h3>An idea for a wall</h3><p>Dorrian Porter sees the split-flap display at Gare du Nord. About five years of development follow. The first Vestaboards ship to customers in December 2020.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">2019</div>
+      <div><span class="mono">Philadelphia</span><h3>30th Street Station</h3><p>The station&rsquo;s Solari board, installed in the 1970s, is taken down from 24 to 26 January. A digital system replaces it. The board goes to the Railroad Museum of Pennsylvania.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">2019</div>
+      <div><span class="mono">New York JFK</span><h3>A board for a hotel</h3><p>The TWA Hotel opens in the old TWA Flight Center with a new board. About 34,000 parts are assembled by hand.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">2022</div>
+      <div><span class="mono">Keikyu Kawasaki, Japan</span><h3>The last in Kanto</h3><p>The board at Keikyu Kawasaki station, in service since 1986, is removed in February. It was the last split-flap board in the Kanto region.</p></div>
+    </article>
+    <article class="tl-row">
+      <div class="yr">2025</div>
+      <div><span class="mono">Solari, 300 years</span><h3>A stamp</h3><p>Solari marks 300 years in December. Italy issues a stamp showing the Cifra 3.</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="wrap sec s-stats" id="s4" aria-labelledby="num-h"><div class="inner copy">
+  <div class="sec-h"><span class="mono">Chapter IV</span><span class="mono">Counted from the sources</span></div>
+  <h2 id="num-h">Four numbers.</h2>
+  <div style="height:clamp(20px,4vw,48px)"></div>
+  <div class="stats">
+    <div class="stat"><div class="frame b-stat"><div class="board" data-num="300" role="img" aria-label="300"></div></div><p>years between the first Solari clocks in 1725 and the anniversary in 2025.</p></div>
+    <div class="stat"><div class="frame b-stat"><div class="board" data-num="48" role="img" aria-label="48"></div></div><p>pallets on the roll inside a Cifra 3 clock.</p></div>
+    <div class="stat"><div class="frame b-stat"><div class="board" data-num="34,000" role="img" aria-label="34,000"></div></div><p>parts, about, assembled by hand for the TWA Hotel board.</p></div>
+    <div class="stat"><div class="frame b-stat"><div class="board" data-num="36" role="img" aria-label="36"></div></div><p>years the Keikyu Kawasaki board ran, from 1986 to 2022.</p></div>
+  </div>
+</div></section>
+
+<section class="last" id="s5" aria-labelledby="last-h">
+  <div class="pin">
+    <div class="wrap last-grid">
+      <div class="last-copy copy">
+        <div class="mono" style="margin-bottom:18px">Chapter V &middot; Philadelphia, January 2019</div>
+        <h2 id="last-h" style="max-width:20ch">The last board at 30th Street.</h2>
+        <p id="last-p">It took three days to take it down. Scroll to run them.</p>
+      </div>
+      <div></div>
+      <div class="phases mono" id="phases"><div class="on">Thu 24 Jan &middot; Begins</div><div>Sat 26 Jan &middot; Done</div><div>After &middot; Museum</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec s-end" id="s6" aria-labelledby="end-h">
+  <div class="sec-h"><span class="mono">Epilogue</span><span class="mono">1725 &ndash; 2026</span></div>
+  <h2 id="end-h">Still turning.</h2>
+  <p class="fill statement">A clock changes a number on schedule. Remigio Solari taught that mechanism to carry words, and for decades its click told people where to go. The boards came down one station at a time. A few people still build them, because one of them saw a board in a Paris station and could not forget it.</p>
+  <div class="end-row"><span class="mono">Thank you for reading.</span><button class="totop" id="totop" type="button">Back to top &uarr;</button></div>
+</main>
+
+<footer class="wrap sources">
+  <div class="sec-h"><span class="mono">Sources</span><span class="mono">Checked December 2026</span></div>
+  <ol>
+    <li><a href="https://www.solari.it/en/?p=5910" target="_blank" rel="noopener">Solari di Udine, company history</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Split-flap_display" target="_blank" rel="noopener">Split-flap display, Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Cifra_3" target="_blank" rel="noopener">Cifra 3, Wikipedia</a></li>
+    <li><a href="https://www.cbsnews.com/amp/philadelphia/news/end-of-an-era-30th-street-stations-beloved-flipping-board-has-been-removed" target="_blank" rel="noopener">CBS Philadelphia, the 30th Street board is removed</a></li>
+    <li><a href="https://www.vestaboard.com/news/the-inspiration-behind-vestaboard" target="_blank" rel="noopener">Vestaboard, the inspiration</a></li>
+    <li><a href="https://magazine.raspberrypi.com/articles/split-flap-display" target="_blank" rel="noopener">Raspberry Pi magazine, split-flap display</a></li>
+  </ol>
+  <p class="mono foot">Set in Inter Tight and IBM Plex Mono. Made by studio.sarthak. Built with Three.js, GSAP and Lenis. The parts count for the TWA Hotel board is approximate.</p>
+  <div class="wm" aria-hidden="true">Departures</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(() => {
+'use strict';
+const WHEEL = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:!?-roygbvw';
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const NUM = '0123456789', EYE = 'gyb', COLORS = 'roygbvw';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const isColor = c => COLORS.indexOf(c) >= 0;
+
+/* ---------- tiles ---------- */
+function half(cls) {
+  const el = document.createElement('div'); el.className = 'half ' + cls;
+  el.innerHTML = '<span></span><i class="shade"></i>';
+  return { el, span: el.firstChild, shade: el.lastChild };
+}
+function setFace(h, ch) {
+  if (isColor(ch)) h.el.dataset.c = ch; else delete h.el.dataset.c;
+  h.span.textContent = (ch === ' ' || isColor(ch)) ? '' : ch;
+}
+function show(t, ch) { t.cur = ch; setFace(t.top, ch); setFace(t.bot, ch); setFace(t.ft, ch); setFace(t.fb, ch); }
+function makeTile(r, c, d, wheel, gain) {
+  const el = document.createElement('div'); el.className = 'tile';
+  const top = half('t'), bot = half('b'), ft = half('t flap-h ft'), fb = half('b flap-h fb');
+  [top, bot, ft, fb].forEach(x => el.appendChild(x.el));
+  const t = { el, top, bot, ft, fb, cur: ' ', token: 0, chain: Promise.resolve(), r, c, d, wheel, gain, pan: 0 };
+  show(t, ' '); return t;
+}
+function makeBoard(host, cols, rows, o) {
+  o = o || {};
+  host.textContent = '';
+  const b = { host, cols, rows, tiles: [], rip: o.rip == null ? 24 : o.rip };
+  for (let r = 0; r < rows; r++) {
+    const row = document.createElement('div'); row.className = 'row';
+    for (let c = 0; c < cols; c++) {
+      const t = makeTile(r, c, (o.d || 96) * (0.88 + Math.random() * 0.26), o.wheelFor ? o.wheelFor(r, c) : o.wheel, o.gain || 1);
+      b.tiles.push(t); row.appendChild(t.el);
+    }
+    host.appendChild(row);
+  }
+  return b;
+}
+async function flip(t, from, to, my) {
+  setFace(t.top, to); setFace(t.bot, from); setFace(t.ft, from); setFace(t.fb, to);
+  const DD = t.d, h = DD / 2, fill = 'forwards';
+  const a = t.ft.el.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { duration: h, easing: 'cubic-bezier(.55,0,.95,.55)', fill });
+  const a2 = t.ft.shade.animate([{ opacity: 0 }, { opacity: 0.65 }], { duration: h, easing: 'linear', fill });
+  const a3 = t.top.shade.animate([{ opacity: 0.45 }, { opacity: 0 }], { duration: h, easing: 'linear', fill });
+  const a4 = t.bot.shade.animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0 }], { duration: DD, easing: 'linear', fill });
+  await a.finished;
+  const b = t.fb.el.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: h, easing: 'cubic-bezier(.1,.5,.3,1)', fill });
+  const b2 = t.fb.shade.animate([{ opacity: 0.65 }, { opacity: 0 }], { duration: h, easing: 'linear', fill });
+  await b.finished;
+  if (my === t.token) show(t, to); else show(t, t.cur);
+  [a, a2, a3, a4, b, b2].forEach(x => x.cancel());
+}
+function spin(t, ch, delay) {
+  const my = ++t.token;
+  t.chain = t.chain.then(async () => {
+    if (my !== t.token) return;
+    await sleep(delay);
+    if (my !== t.token) return;
+    const w = t.wheel || WHEEL, n = w.length, ti = w.indexOf(ch), wi = w.indexOf(t.cur);
+    if (t.cur === ch) return;
+    if (ti < 0 || wi < 0) { await flip(t, t.cur, ch, my); return; }
+    let from = t.cur, steps = (ti - wi + n) % n;
+    if (!steps) return;
+    if (steps > 14) {
+      const mid = w[(ti - 13 + n) % n];
+      await flip(t, from, mid, my); from = mid; steps = 13;
+      if (my === t.token) t.cur = mid;
+    }
+    for (let s = 0; s < steps; s++) {
+      if (my !== t.token) return;
+      const nx = w[(w.indexOf(from) + 1) % n];
+      await flip(t, from, nx, my); from = nx; t.cur = nx;
+    }
+  }).catch(() => {});
+}
+function setChars(b, chars, instant) {
+  const r = b.host.getBoundingClientRect();
+  const vis = r.width > 0 && r.bottom > -120 && r.top < innerHeight + 120;
+  const now = instant || RM || !vis;
+  b.tiles.forEach((t, k) => {
+    const ch = chars[k] == null ? ' ' : chars[k];
+    t.pan = clamp(((r.left + (t.c + 0.5) / b.cols * r.width) / innerWidth) * 2 - 1, -0.9, 0.9) * 0.8;
+    if (now) { t.token++; show(t, ch); } else spin(t, ch, t.c * b.rip + t.r * 55 + Math.random() * 70);
+  });
+}
+function wrap(par, cols) {
+  if (!par) return [''];
+  const out = []; let line = '';
+  for (let w of par.split(' ')) {
+    if (!w) continue;
+    while (w.length > cols) { if (line) { out.push(line); line = ''; } out.push(w.slice(0, cols)); w = w.slice(cols); }
+    const t = line ? line + ' ' + w : w;
+    if (t.length <= cols) line = t; else { out.push(line); line = w; }
+  }
+  if (line) out.push(line);
+  return out.length ? out : [''];
+}
+function textChars(b, msg) {
+  const chars = new Array(b.cols * b.rows).fill(' ');
+  let lines = []; msg.split('\n').forEach(p => lines.push(...wrap(p.toUpperCase(), b.cols)));
+  if (lines.length > b.rows) lines = lines.slice(0, b.rows);
+  const top = Math.floor((b.rows - lines.length) / 2);
+  lines.forEach((ln, r) => {
+    const lead = Math.floor((b.cols - ln.length) / 2);
+    for (let k = 0; k < ln.length; k++) chars[(top + r) * b.cols + lead + k] = WHEEL.indexOf(ln[k]) < 0 ? ' ' : ln[k];
+  });
+  return chars;
+}
+
+/* ---------- counters ---------- */
+function makeNumber(host, str, o) {
+  const len = str.length;
+  const b = makeBoard(host, len, 1, Object.assign({ wheelFor: (r, c) => str[c] >= '0' && str[c] <= '9' ? NUM : ',', rip: 90 }, o));
+  const api = {
+    b, target: str,
+    set(s, instant) { setChars(b, s.split(''), instant); },
+    scramble() { setChars(b, str.split('').map(ch => /\d/.test(ch) ? NUM[(Math.random() * 10) | 0] : ch), true); }
+  };
+  api.set(str, true);
+  return api;
+}
+
+/* ---------- year counters, stats: scrambled until seen ---------- */
+const counters = [];
+document.querySelectorAll('.board[data-num]').forEach(h => {
+  const n = makeNumber(h, h.dataset.num, { rip: 90 });
+  n.scramble(); n.host = h; counters.push(n);
+});
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const n = counters.find(c => c.host === e.target);
+    if (n) { n.set(n.target); io.unobserve(e.target); }
+  }), { threshold: 0.7 });
+  counters.forEach(n => io.observe(n.host));
+} else counters.forEach(n => n.set(n.target, true));
+
+/* ---------- Fig. 1, one flip in three positions ---------- */
+(function figs() {
+  const host = $('#figs'), labels = ['Rest', 'Falling', 'Landed'], angles = [0, 90, 180];
+  host.innerHTML = angles.map((a, i) => {
+    const r = a * Math.PI / 180, ex = (60 + 48 * Math.sin(r) + (a === 180 ? 4 : 0)).toFixed(1), ey = (70 - 48 * Math.cos(r)).toFixed(1);
+    return '<figure><svg viewBox="0 0 120 130" width="100%" role="img" aria-label="' + labels[i] + '" fill="none" stroke="currentColor" stroke-linecap="round">' +
+      '<line x1="56" y1="22" x2="56" y2="70" stroke-width="3" opacity="0.28"/><line x1="56" y1="72" x2="56" y2="118" stroke-width="3" opacity="0.28"/>' +
+      '<line x1="60" y1="70" x2="' + ex + '" y2="' + ey + '" stroke-width="4.5"/><circle cx="60" cy="70" r="3" fill="currentColor" stroke="none"/></svg>' +
+      '<figcaption class="mono">Fig. 1.' + (i + 1) + ' ' + labels[i] + '</figcaption></figure>';
+  }).join('');
+})();
+
+/* ====================================================================
+   The world: 180 real flap tiles in a Three.js scene. They fly between formations as you scroll.
+   ==================================================================== */
+const N = 180, WL = WHEEL.length;
+let PORT = innerWidth / innerHeight < 0.95;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rg = mulberry(7), R1 = [], R2 = [], R3 = [], R4 = [], ORD = [], DC = [];
+for (let i = 0; i < N; i++) { R1.push(rg()); R2.push(rg()); R3.push(rg()); R4.push(rg()); ORD.push(rg()); DC.push(1 + Math.floor(rg() * (WL - 1))); }
+const CI = ch => Math.max(0, WHEEL.indexOf(ch));
+const SPEC = 'roygbvwroygbvwroygbvw';
+const ease = x => x * x * (3 - 2 * x);
+const lerp = (a, b, f) => a + (b - a) * f;
+let lastDom = 0, lastPhase = 0;
+
+function buildChars(cols, rows, msg, deco, off) {
+  const ch = new Array(cols * rows).fill(0);
+  let lines = []; msg.split('\n').forEach(p => lines.push(...wrap(p.toUpperCase(), cols)));
+  const r0 = deco ? 1 : 0, rh = rows - (deco ? 2 : 0);
+  if (lines.length > rh) lines = lines.slice(0, rh);
+  const top = r0 + Math.floor((rh - lines.length) / 2);
+  lines.forEach((ln, r) => { const lead = Math.floor((cols - ln.length) / 2); for (let k = 0; k < ln.length; k++) ch[(top + r) * cols + lead + k] = CI(ln[k]); });
+  if (deco) for (let c = 0; c < cols; c++) { ch[c] = CI(SPEC[(c + off) % 7]); ch[(rows - 1) * cols + c] = CI(SPEC[(c + off + 3) % 7]); }
+  return ch;
+}
+const WALLS = {
+  hero: { land: { cols: 20, rows: 7 }, port: { cols: 10, rows: 12 }, msgs: [{ land: 'DEPARTURES\n\nSPLIT-FLAP 1948-2026', port: 'DEPARTURES\n\nSPLIT-FLAP\n1948-2026' }] },
+  last: { land: { cols: 18, rows: 7 }, port: { cols: 8, rows: 12 }, msgs: [{ land: 'THU 24 JAN\nREMOVAL BEGINS', port: 'THU 24 JAN\nREMOVAL BEGINS' }, { land: 'SAT 26 JAN\nREMOVAL DONE', port: 'SAT 26 JAN\nREMOVAL DONE' }] },
+  end: { land: { cols: 12, rows: 5 }, port: { cols: 8, rows: 8 }, msgs: [{ land: 'THANK YOU\nFOR READING', port: 'THANK YOU\nFOR READING' }] }
+};
+let wallCache = {};
+function wallCfg(key, phase) {
+  const w = WALLS[key], m = PORT ? 'port' : 'land', cfg = w[m], id = key + m + phase;
+  if (!wallCache[id]) wallCache[id] = buildChars(cfg.cols, cfg.rows, w.msgs[Math.min(phase, w.msgs.length - 1)][m], true, key.length);
+  return { cfg, chars: wallCache[id] };
+}
+const RCH = ['300 YEARS OF SOLARI CLOCKS - 1725 TO 2025 - ', '48 PALLETS ON A CIFRA 3 ROLL - COMPASSO DORO 1956 - ', '34000 PARTS BY HAND - TWA HOTEL - 36 YEARS KAWASAKI - ']
+  .map(s => s.padEnd(60, ' ').slice(0, 60).split('').map(CI));
+const YEARS = '1725194819561965196719942012201920192022 2025 ';
+const DATES = [['1725','PESARIIS'],['1948','UDINE'],['1956','LIEGE'],['1965','CIFRA 3'],['1967','PENN STN'],['1994','RELAUNCH'],['2012','PARIS'],['2019','30TH ST'],['2019','TWA HOTEL'],['2022','KAWASAKI'],['2025','300 YEARS']];
+const datesCache = {};
+function datesChars(active) {
+  if (datesCache[active]) return datesCache[active];
+  const ch = new Array(176).fill(0);
+  DATES.forEach(([y, l], r) => {
+    for (let k = 0; k < 4; k++) ch[r * 16 + k] = CI(y[k]);
+    for (let k = 0; k < l.length; k++) ch[r * 16 + 5 + k] = CI(l[k]);
+    ch[r * 16 + 15] = r < active ? CI('g') : r === active ? CI('y') : 0;
+  });
+  return (datesCache[active] = ch);
+}
+const CLK = 'SOLARI PESARIIS FRIULI TOWER CLOCKS SINCE 1725 ITALY'.padEnd(60, ' ').split('').map(CI);
+
+async function initWorld() {
+  if (!window.THREE) return null;
+  const canvas = $('#gl');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  if (document.fonts && document.fonts.load) { try { await Promise.race([document.fonts.load('600 100px "Inter Tight"'), sleep(1500)]); } catch (e) {} }
+
+  /* glyph atlas: every wheel symbol drawn once, 8 x 8 cells */
+  const CELL = 256, VH = 358, CMAP = { r: '#d9422f', o: '#ee7d1f', y: '#f2c514', g: '#3e9a56', b: '#2d6cd2', v: '#7b4cc3', w: '#ecece7' };
+  const cv = document.createElement('canvas'); cv.width = cv.height = CELL * 8;
+  const g = cv.getContext('2d');
+  for (let i = 0; i < WL; i++) {
+    const ch = WHEEL[i], x = (i % 8) * CELL, y = Math.floor(i / 8) * CELL;
+    g.save(); g.beginPath(); g.rect(x, y, CELL, CELL); g.clip(); g.translate(x, y); g.scale(1, CELL / VH);
+    if (isColor(ch)) {
+      g.fillStyle = CMAP[ch]; g.fillRect(0, 0, CELL, VH);
+      const gr = g.createLinearGradient(0, 0, 0, VH);
+      gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(0.499, 'rgba(255,255,255,0.03)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0.0)');
+      g.fillStyle = gr; g.fillRect(0, 0, CELL, VH);
+    } else {
+      const gr = g.createLinearGradient(0, 0, 0, VH);
+      gr.addColorStop(0, '#303034'); gr.addColorStop(0.499, '#1f1f22'); gr.addColorStop(0.5, '#19191c'); gr.addColorStop(1, '#242427');
+      g.fillStyle = gr; g.fillRect(0, 0, CELL, VH);
+      if (ch !== ' ') {
+        g.fillStyle = '#f3f3f0'; g.font = '600 ' + Math.round(VH * 0.7) + 'px "Inter Tight", "Helvetica Neue", Arial, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        const m = g.measureText(ch), cap = VH * 0.7 * 0.73;
+        g.fillText(ch, CELL / 2, VH / 2 + cap / 2);
+      }
+    }
+    g.restore();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const VS = 'attribute float aCur; attribute float aNext; varying vec2 vUv; varying float vCur; varying float vNext; varying vec3 vN; varying vec3 vW;' +
+    'void main(){ vUv = uv; vCur = aCur; vNext = aNext; mat4 m = instanceMatrix; vN = normalize(mat3(m) * normal);' +
+    ' vec4 wp = modelMatrix * m * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }';
+  const FS = 'uniform sampler2D uMap; uniform float uMode; uniform vec3 uFog; uniform float uFogN; uniform float uFogF; varying vec2 vUv; varying float vCur; varying float vNext; varying vec3 vN; varying vec3 vW;' +
+    'vec3 cell(float idx, float gg){ idx = floor(idx + 0.5); float col = mod(idx, 8.0); float row = floor(idx / 8.0);' +
+    ' return texture2D(uMap, vec2((col + vUv.x) / 8.0, 1.0 - (row + 1.0) / 8.0 + gg / 8.0)).rgb; }' +
+    'void main(){ bool ff = gl_FrontFacing; float idx; float gg; float seam = 1.0;' +
+    ' if (uMode < 0.5) { idx = vNext; gg = 0.5 + 0.5 * vUv.y; seam = smoothstep(0.0, 0.05, vUv.y); }' +
+    ' else if (uMode < 1.5) { idx = vCur; gg = 0.5 * vUv.y; seam = smoothstep(0.0, 0.05, 1.0 - vUv.y); }' +
+    ' else if (ff) { idx = vCur; gg = 0.5 + 0.5 * vUv.y; seam = smoothstep(0.0, 0.05, vUv.y); }' +
+    ' else { idx = vNext; gg = 0.5 - 0.5 * vUv.y; seam = smoothstep(0.0, 0.05, vUv.y); }' +
+    ' vec3 c = cell(idx, gg); vec3 n = normalize(ff ? vN : -vN); vec3 L = normalize(vec3(0.35, 0.6, 1.0)); float d = max(dot(n, L), 0.0);' +
+    ' vec3 V = normalize(cameraPosition - vW); float sp = pow(max(dot(reflect(-L, n), V), 0.0), 26.0) * 0.3;' +
+    ' c *= (0.4 + 0.78 * d) * mix(0.3, 1.0, seam); c += sp * (0.3 + 0.7 * seam);' +
+    ' float fg = smoothstep(uFogN, uFogF, distance(cameraPosition, vW)); c = mix(c, uFog, fg * 0.93); gl_FragColor = vec4(c, 1.0); }';
+  const BVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const BFS = 'uniform vec2 uSize; uniform float uA; varying vec2 vUv;' +
+    'void main(){ vec2 p = (vUv - 0.5) * uSize; float r = 0.55; vec2 q = abs(p) - (uSize * 0.5 - r); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;' +
+    ' float a = (1.0 - smoothstep(-0.03, 0.02, d)) * uA; vec3 col = mix(vec3(0.085, 0.085, 0.095), vec3(0.035, 0.035, 0.04), 1.0 - vUv.y);' +
+    ' col += smoothstep(-0.16, 0.0, d) * 0.07 + (1.0 - smoothstep(0.0, 0.5, 1.0 - vUv.y)) * 0.025; gl_FragColor = vec4(col, a); }';
+  const FOG = { uFog: { value: new THREE.Color(0xe6e8ea) }, uFogN: { value: 20 }, uFogF: { value: 60 } };
+
+  const halfW = 0.94, halfH = 0.67;
+  const plateG = new THREE.BoxGeometry(1.0, 1.4, 0.05); plateG.translate(0, 0, -0.045);
+  const topG = new THREE.PlaneGeometry(halfW, halfH); topG.translate(0, 0.015 + halfH / 2, -0.012);
+  const botG = new THREE.PlaneGeometry(halfW, halfH); botG.translate(0, -(0.015 + halfH / 2), -0.012);
+  const flapG = new THREE.PlaneGeometry(halfW, halfH); flapG.translate(0, 0.015 + halfH / 2, 0);
+  const curA = new THREE.InstancedBufferAttribute(new Float32Array(N), 1), nextA = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
+  curA.setUsage(THREE.DynamicDrawUsage); nextA.setUsage(THREE.DynamicDrawUsage);
+  [topG, botG, flapG].forEach(x => { x.setAttribute('aCur', curA); x.setAttribute('aNext', nextA); });
+  const mat = (mode, side) => new THREE.ShaderMaterial({ uniforms: { uMap: { value: tex }, uMode: { value: mode }, uFog: FOG.uFog, uFogN: FOG.uFogN, uFogF: FOG.uFogF }, vertexShader: VS, fragmentShader: FS, side });
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 400);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75)); const dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(3, 6, 10); scene.add(dl);
+  scene.fog = new THREE.Fog(0xe6e8ea, 20, 60);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uSize: { value: new THREE.Vector2(10, 10) }, uA: { value: 0 } }, vertexShader: BVS, fragmentShader: BFS, transparent: true, depthWrite: false }));
+  back.position.z = -0.1; back.renderOrder = -1; back.frustumCulled = false; scene.add(back);
+  const plate = new THREE.InstancedMesh(plateG, new THREE.MeshLambertMaterial({ color: 0x0e0e10 }), N);
+  const top = new THREE.InstancedMesh(topG, mat(0, THREE.FrontSide), N);
+  const bot = new THREE.InstancedMesh(botG, mat(1, THREE.FrontSide), N);
+  const flap = new THREE.InstancedMesh(flapG, mat(2, THREE.DoubleSide), N);
+  plate.instanceMatrix.setUsage(THREE.DynamicDrawUsage); flap.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  top.instanceMatrix = plate.instanceMatrix; bot.instanceMatrix = plate.instanceMatrix;
+  [plate, top, bot, flap].forEach(m => { m.frustumCulled = false; scene.add(m); });
+
+  /* math scratch */
+  const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+  const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+  const Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), Qt = new THREE.Quaternion();
+  const setQ = (o, q) => { o.qx = q.x; o.qy = q.y; o.qz = q.z; o.qw = q.w; };
+  const eulerQ = (o, x, y, z) => { _e.set(x, y, z); _q.setFromEuler(_e); setQ(o, _q); };
+
+  function debris(i, X, o, cfg) {
+    const W = cfg.cols * 1.1, H = cfg.rows * 1.5;
+    o.x = (R1[i] - 0.5) * W * 1.6 + Math.sin(X.t * 0.25 + i) * 0.8;
+    o.y = (R2[i] - 0.5) * H * 1.7 + Math.cos(X.t * 0.21 + i * 1.7) * 0.8;
+    o.z = R3[i] < 0.14 ? 2.5 + R3[i] * 12 : -10 + R3[i] * 8;
+    eulerQ(o, X.t * 0.15 * (R4[i] - 0.5) + i, X.t * 0.12 * (R1[i] - 0.5) + i * 2, X.t * 0.1 * (R2[i] - 0.5));
+    o.s = 0.5 + R3[i] * 0.6; o.c = DC[i];
+  }
+  function wallT(key, phase, i, X, o, fall) {
+    const { cfg, chars } = wallCfg(key, phase), n = cfg.cols * cfg.rows;
+    if (i >= n) { debris(i, X, o, cfg); return; }
+    const r = (i / cfg.cols) | 0, c = i % cfg.cols;
+    o.x = (c - (cfg.cols - 1) / 2) * 1.1; o.y = ((cfg.rows - 1) / 2 - r) * 1.5; o.z = Math.sin(X.t * 0.7 + i * 0.37) * 0.05;
+    eulerQ(o, Math.sin(X.t * 0.5 + i) * 0.025, Math.sin(X.t * 0.4 + i * 1.3) * 0.035, 0); o.s = 1; o.c = chars[i];
+    if (fall) {
+      const tf = clamp((X.q - 0.45 - ORD[i] * 0.25) / 0.25, 0, 1);
+      if (tf > 0) {
+        o.y -= 34 * tf * tf; o.x += (R1[i] - 0.5) * 7 * tf; o.z += R2[i] * 5 * tf;
+        _e.set(0, 0, (R3[i] - 0.5) * 7 * tf); _q2.setFromEuler(_e); _q.set(o.qx, o.qy, o.qz, o.qw).premultiply(_q2); setQ(o, _q);
+      }
+    }
+  }
+  const RING_R = 4.25;
+  function drumT(i, X, o) {
+    const r = (i / 36) | 0, j = i % 36, dir = r % 2 ? 1 : -1;
+    const th = j * Math.PI / 18 + dir * (X.roll * Math.PI * 7 + X.t * 0.3 * (1 + r * 0.25)) + r * 0.7;
+    o.x = (r - 2) * 2.15; o.y = -RING_R * Math.sin(th); o.z = RING_R * Math.cos(th);
+    eulerQ(o, th, 0, 0); o.s = 0.52; o.c = 1 + ((j + r * 7) % 36);
+  }
+  function helixT(i, X, o) {
+    const ang = i * 0.42 + X.tl * 14 + X.t * 0.18, span = 21.6;
+    o.y = (((i * 0.12 + X.tl * 90 + X.t * 0.5) % span) + span) % span - span / 2;
+    o.x = 3.8 * Math.sin(ang); o.z = 3.8 * Math.cos(ang);
+    eulerQ(o, 0, ang, 0); o.s = 0.85; o.c = CI(YEARS[i % YEARS.length]);
+  }
+  const RR = [5.2, 6.5, 7.8], RSC = [0.5, 0.62, 0.74], RO = [[1.15, 0.3, 0.2], [0.45, -0.5, 0], [0.1, 0.9, -0.3]];
+  function ringsT(i, X, o) {
+    const r = (i / 60) | 0, j = i % 60, sg = r % 2 ? -1 : 1;
+    const th = j * Math.PI / 30 + X.t * (0.12 + r * 0.05) * sg + X.stat * 5 * sg, R = RR[r];
+    _v1.set(-Math.sin(th), Math.cos(th), 0); _v2.set(0, 0, 1); _v3.set(Math.cos(th), Math.sin(th), 0);
+    _m.makeBasis(_v1, _v2, _v3); _q.setFromRotationMatrix(_m);
+    _e.set(RO[r][0] + X.t * 0.06 * (r + 1) * 0.5 + X.stat * 1.5, RO[r][1] + X.t * 0.05 * -sg, RO[r][2]); _q2.setFromEuler(_e);
+    _v1.set(R * Math.cos(th), R * Math.sin(th), 0).applyQuaternion(_q2); _q.premultiply(_q2);
+    o.x = _v1.x; o.y = _v1.y; o.z = _v1.z; setQ(o, _q); o.s = RSC[r]; o.c = RCH[r][j];
+  }
+  function clockT(i, X, o) {
+    const c = X.clk; let a, R, sc, ch = 0, rz = 0;
+    if (i < 60) { a = i * Math.PI / 30; R = 7.5; o.x = R * Math.sin(a); o.y = R * Math.cos(a); rz = -a; o.s = 0.5; ch = CLK[i]; }
+    else if (i < 120) { const j = i - 60; a = j * Math.PI / 30; R = 6.35; o.x = R * Math.sin(a); o.y = R * Math.cos(a); rz = -a; o.s = 0.26; ch = j % 5 === 0 ? CI('w') : 0; }
+    else if (i < 128) { const j = i - 120; a = c.ha; const d = 0.7 + j * 0.6; o.x = d * Math.sin(a); o.y = d * Math.cos(a); rz = -a; o.s = 0.56; ch = CI('w'); }
+    else if (i < 139) { const j = i - 128; a = c.ma; const d = 0.7 + j * 0.6; o.x = d * Math.sin(a); o.y = d * Math.cos(a); rz = -a; o.s = 0.5; ch = CI('w'); }
+    else if (i < 153) { const j = i - 139; a = c.sa; const d = 0.4 + j * 0.42; o.x = d * Math.sin(a); o.y = d * Math.cos(a); rz = -a; o.s = 0.3; ch = CI('r'); }
+    else if (i < 157) { const j = i - 153; a = j * Math.PI / 2 + X.t * 0.4; o.x = 0.32 * Math.sin(a); o.y = 0.32 * Math.cos(a); rz = -a; o.s = 0.3; ch = CI('r'); }
+    else { debris(i, X, o, { cols: 18, rows: 14 }); return; }
+    o.z = (i < 60 ? 0 : i < 120 ? -0.05 : 0.05 + (i < 128 ? 0 : i < 139 ? 0.05 : 0.1)) + Math.sin(X.t * 0.7 + i * 0.37) * 0.03;
+    eulerQ(o, 0, 0, rz); o.c = ch;
+  }
+  /* Chapter III: the tiles are rebuilt into a new object for every date */
+  const TXT = DATES.map(([y, l]) => (y + ' ' + l + '   ').split('').map(CI));
+  const tcc = (r, i) => { const a = TXT[r]; return a[((i % a.length) + a.length) % a.length]; };
+  const ZA = new THREE.Vector3(0, 0, 1), NV = new THREE.Vector3();
+  const SH = [
+    /* 1725 tower clock face */
+    (i, X, o) => {
+      let a, R, s = 0.55, c = 0;
+      if (i < 100) { a = i / 100 * Math.PI * 2; R = 7.2; c = tcc(0, i); o.x = R * Math.sin(a); o.y = R * Math.cos(a); eulerQ(o, 0, 0, -a); }
+      else if (i < 160) { const j = i - 100; a = j / 60 * Math.PI * 2; R = 5.3; s = 0.3; c = j % 5 === 0 ? CI('w') : 0; o.x = R * Math.sin(a); o.y = R * Math.cos(a); eulerQ(o, 0, 0, -a); }
+      else { const j = i - 160, h = j < 8; a = h ? X.clk.ha : X.clk.ma; const d = 0.7 + (h ? j : j - 8) * (h ? 0.5 : 0.62); o.x = d * Math.sin(a); o.y = d * Math.cos(a); eulerQ(o, 0, 0, -a); s = 0.5; c = CI(h ? 'w' : 'r'); }
+      o.z = Math.sin(X.t * 0.7 + i * 0.37) * 0.04; o.s = s; o.c = c;
+    },
+    /* 1948 the roll */
+    (i, X, o) => { drumT(i, X, o); o.s = 0.55; },
+    /* 1956 a moving sign */
+    (i, X, o) => {
+      const r = (i / 36) | 0, c = i % 36;
+      o.x = (c - 17.5) * 0.62; o.y = (2 - r) * 0.95; o.z = Math.sin(X.t * 0.7 + i * 0.37) * 0.04 + Math.sin(c * 0.3 + X.t * 0.6) * 0.25;
+      eulerQ(o, 0, Math.cos(c * 0.3 + X.t * 0.6) * -0.12, 0); o.s = 0.62;
+      o.c = r === 2 ? tcc(2, c + Math.floor(X.t * 1.3)) : (c < 2 || c > 33) ? CI('o') : 0;
+    },
+    /* 1965 concentric pallets */
+    (i, X, o) => {
+      const ri = i < 80 ? 0 : i < 140 ? 1 : 2, n = [80, 60, 40][ri], j = i - [0, 80, 140][ri], R = [7.2, 5.1, 3.1][ri], dir = ri % 2 ? 1 : -1;
+      const a = j / n * Math.PI * 2 + dir * X.t * 0.16;
+      o.x = R * Math.cos(a); o.y = R * Math.sin(a); o.z = ri * 0.06; eulerQ(o, 0, 0, a - Math.PI / 2); o.s = [0.5, 0.46, 0.4][ri]; o.c = tcc(3, j + ri * 5);
+    },
+    /* 1967 the station board */
+    (i, X, o) => {
+      const r = (i / 12) | 0, c = i % 12;
+      o.x = (c - 5.5) * 0.98; o.y = (7 - r) * 1.28; o.z = Math.sin(X.t * 0.7 + i * 0.37) * 0.05;
+      eulerQ(o, Math.sin(X.t * 0.5 + i) * 0.02, Math.sin(X.t * 0.4 + i * 1.3) * 0.03, 0); o.s = 0.86;
+      const L = r < 11 ? (DATES[r][0] + ' ' + DATES[r][1]).padEnd(12) : ''; o.c = r < 11 ? CI(L[c]) : (c % 3 === 0 ? CI('wyg'[r - 11 > 2 ? 2 : r - 11] || 'w') : 0);
+    },
+    /* 1994 a relaunch, a spiral */
+    (i, X, o) => {
+      const a = i * 0.55 + X.t * 0.15, R = 0.66 * Math.sqrt(i + 2);
+      o.x = R * Math.cos(a); o.y = R * Math.sin(a); o.z = Math.sin(i * 0.3 + X.t) * 0.3; eulerQ(o, 0, 0, a + Math.PI / 2); o.s = 0.4 + 0.5 * (i / 180); o.c = tcc(5, i);
+    },
+    /* 2012 a station roof */
+    (i, X, o) => {
+      const L = (i / 30) | 0, j = i % 30, a = j / 29 * Math.PI, R = 8.2 * (1 - L * 0.12);
+      o.x = R * Math.cos(a); o.y = R * Math.sin(a) - 4; o.z = -L * 1.5; eulerQ(o, 0, 0, a - Math.PI / 2); o.s = 0.62 - L * 0.04; o.c = L % 2 ? (j % 3 === 0 ? CI('b') : 0) : tcc(6, j);
+    },
+    /* 2019 coming down */
+    (i, X, o) => {
+      const col = (i / 30) | 0, j = i % 30, sp = 0.8 + col * 0.25;
+      o.x = (col - 2.5) * 2.4; o.y = 11 - (((j * 0.73 + X.t * sp) % 22) + 22) % 22; o.z = Math.sin(j + col) * 0.4;
+      eulerQ(o, 0, Math.sin(X.t * 0.6 + i) * 0.1, Math.sin(j * 0.9 + col) * 0.07); o.s = 0.6; o.c = tcc(7, i);
+    },
+    /* 2019 a wing */
+    (i, X, o) => {
+      const r = (i / 18) | 0, c = i % 18, u = c / 17, ph = u * 6 + X.t * 0.8 + r * 0.3;
+      o.x = (c - 8.5) * 1.0; o.y = (r - 4.5) * 0.85 * (1 - 0.35 * Math.abs(2 * u - 1)) + 3.2 * Math.cos((u - 0.5) * Math.PI) - 1.6; o.z = 2 * Math.sin(ph);
+      eulerQ(o, 0, -0.55 * Math.cos(ph), 0); o.s = 0.72; o.c = tcc(8, i);
+    },
+    /* 2022 the last column */
+    (i, X, o) => {
+      if (i < 24) { o.x = 0; o.y = (11.5 - i) * 0.92; o.z = Math.sin(X.t * 0.7 + i * 0.37) * 0.04; eulerQ(o, 0, 0, 0); o.s = 0.72; o.c = i === 23 ? CI('r') : tcc(9, i); }
+      else debris(i, X, o, { cols: 18, rows: 13 });
+    },
+    /* 2025 a globe, 300 years */
+    (i, X, o) => {
+      const y = 1 - 2 * (i + 0.5) / 180, rad = Math.sqrt(1 - y * y), ph = i * 2.39996 + X.t * 0.25, R = 6.2;
+      NV.set(Math.cos(ph) * rad, y, Math.sin(ph) * rad);
+      o.x = NV.x * R; o.y = NV.y * R; o.z = NV.z * R; _q.setFromUnitVectors(ZA, NV); setQ(o, _q); o.s = 0.9; o.c = tcc(10, i);
+    }
+  ];
+  let sf = 0;
+  const SA = {}, SB = {};
+  function datesT(i, X, o) {
+    const K = PORT ? 0.72 : 1, a = clamp(Math.floor(sf), 0, 10), b = Math.min(10, a + 1), m = clamp(sf - a, 0, 1);
+    if (m < 0.002) SH[a](i, X, o);
+    else if (m > 0.998) SH[b](i, X, o);
+    else { SH[a](i, X, SA); SH[b](i, X, SB); mix(SA, SB, ease(clamp((m - ORD[i] * 0.4) / 0.6, 0, 1)), i, o, 0.3); }
+    o.x *= K; o.y *= K; o.z *= K; o.s *= K;
+  }
+  const F = [
+    (i, X, o) => wallT('hero', 0, i, X, o),
+    clockT, drumT, datesT, ringsT,
+    (i, X, o) => wallT('last', X.lastPhase, i, X, o, true),
+    (i, X, o) => wallT('end', 0, i, X, o)
+  ];
+  function camFor(k) {
+    if (!PORT) return [
+      { fw: 23.4, fh: 12.4, ox: 0, oy: 0.04, az: 0, el: 0 }, { fw: 19, fh: 19, ox: 0.25, oy: 0, az: -0.12, el: 0.06 }, { fw: 17, fh: 12.5, ox: 0.25, oy: 0, az: -0.5, el: 0.1 },
+      { fw: 30, fh: 24, ox: 0.2, oy: 0, az: 0.1, el: 0.03 }, { fw: 23, fh: 22, ox: 0.2, oy: 0, az: 0.15, el: 0.1 },
+      { fw: 30, fh: 19.5, ox: 0, oy: -0.1, az: 0, el: 0 }, { fw: 22, fh: 23, ox: 0, oy: 0.15, az: 0, el: 0 }][k];
+    return [
+      { fw: 11.8, fh: 19.5, ox: 0, oy: 0.1, az: 0, el: 0 }, { fw: 17, fh: 17, ox: 0, oy: 0.22, az: -0.12, el: 0.06 }, { fw: 14, fh: 13, ox: 0, oy: 0.2, az: -0.5, el: 0.1 },
+      { fw: 18.5, fh: 19, ox: 0, oy: 0.2, az: 0.1, el: 0.03 }, { fw: 19, fh: 22, ox: 0, oy: 0.13, az: 0.15, el: 0.1 },
+      { fw: 11, fh: 22, ox: 0, oy: -0.08, az: 0, el: 0 }, { fw: 12, fh: 17, ox: 0, oy: 0.14, az: 0, el: 0 }][k];
+  }
+  const WI = k => {
+    const dim = (key, cols, rows) => { const c = cols ? { cols, rows } : wallCfg(key, 0).cfg; return { a: 1, w: c.cols * 1.1 + 0.9, h: c.rows * 1.5 + 0.9 }; };
+    if (k === 0) return dim('hero'); if (k === 5) return dim('last'); if (k === 6) return dim('end');
+    return { a: 0, w: 1, h: 1 };
+  };
+
+  /* per-tile state */
+  const T = []; for (let i = 0; i < N; i++) T.push({ cur: 0, next: 0, fl: -1, tc: 0, dT: 0, dc: 0, px: 0, ready: false });
+  const A = {}, B = {}, O = {}, M = new THREE.Matrix4(), Mf = new THREE.Matrix4(), Rx = new THREE.Matrix4();
+  const P = new THREE.Vector3(), Qd = new THREE.Quaternion(), S = new THREE.Vector3(), Va = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
+  const cp = (s, o) => { o.x = s.x; o.y = s.y; o.z = s.z; o.qx = s.qx; o.qy = s.qy; o.qz = s.qz; o.qw = s.qw; o.s = s.s; o.c = s.c; };
+  function mix(a, b, f, i, o, amp) {
+    const s = Math.sin(Math.PI * f) * (amp == null ? 1 : amp);
+    o.x = lerp(a.x, b.x, f) + (R1[i] - 0.5) * 6 * s; o.y = lerp(a.y, b.y, f) + (R2[i] - 0.5) * 8 * s; o.z = lerp(a.z, b.z, f) + (1 + R3[i] * 3) * s;
+    Qa.set(a.qx, a.qy, a.qz, a.qw); Qb.set(b.qx, b.qy, b.qz, b.qw); Qa.slerp(Qb, f);
+    Va.set(R4[i] - 0.5, R1[i] - 0.5, R2[i] - 0.5 + 0.01).normalize(); Qt.setFromAxisAngle(Va, (R3[i] - 0.5) * 6 * s); Qa.premultiply(Qt);
+    setQ(o, Qa); o.s = lerp(a.s, b.s, f); o.c = f < 0.5 ? a.c : b.c;
+  }
+  let vw = 0, vh = 0, fogT = 2;
+  const PXA = new Float32Array(N * 3);
+  function resize() {
+    vw = innerWidth; vh = innerHeight; PORT = vw / vh < 0.95; wallCache = {};
+    renderer.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix();
+  }
+  const FD = 0.13;
+  let lastDisturb = 0, idleT = 0;
+  function render(p, X, dt) {
+    const k = Math.min(F.length - 2, Math.max(0, Math.floor(p))), u = clamp(p - k, 0, 1), e = ease(u);
+    const ca = camFor(k), cb = camFor(k + 1), cf = {};
+    for (const key in ca) cf[key] = lerp(ca[key], cb[key], e);
+    if (p > 5) cf.oy += X.end * 0.55 * clamp(p - 5, 0, 1);
+    const t2 = Math.tan(30 * Math.PI / 360), asp = vw / vh;
+    const dist = Math.max(cf.fh / (2 * t2), cf.fw / (2 * t2 * asp));
+    cam.position.set(Math.sin(cf.az) * Math.cos(cf.el) * dist, Math.sin(cf.el) * dist, Math.cos(cf.az) * Math.cos(cf.el) * dist);
+    X.cmx += ((X.mouseOn ? X.mx / vw * 2 - 1 : 0) - X.cmx) * 0.05; X.cmy += ((X.mouseOn ? X.my / vh * 2 - 1 : 0) - X.cmy) * 0.05;
+    cam.position.x += X.cmx * dist * 0.045; cam.position.y -= X.cmy * dist * 0.03;
+    if (!RM) { cam.position.x += Math.sin(X.t * 0.21) * dist * 0.014; cam.position.y += Math.cos(X.t * 0.16) * dist * 0.009; }
+    cam.lookAt(0, 0, 0);
+    cam.rotateZ(clamp(X.vel * 0.0006, -0.05, 0.05) + (RM ? 0 : Math.sin(X.t * 0.12) * 0.004));
+    cam.fov = 30 + clamp(Math.abs(X.vel) * 0.01, 0, 4);
+    FOG.uFogN.value = dist * 0.95; FOG.uFogF.value = dist * 2.3; scene.fog.near = dist * 0.95; scene.fog.far = dist * 2.3;
+    if ((fogT += dt) > 1) { fogT = 0; const mm = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(document.body).backgroundColor); if (mm) { FOG.uFog.value.setRGB(mm[1] / 255, mm[2] / 255, mm[3] / 255); scene.fog.color.copy(FOG.uFog.value); } }
+    const wa = WI(k), wb = WI(k + 1);
+    const bw = wa.a > 0 && wb.a > 0 ? lerp(wa.w, wb.w, e) : (wb.a > 0 ? wb.w : wa.w), bh = wa.a > 0 && wb.a > 0 ? lerp(wa.h, wb.h, e) : (wb.a > 0 ? wb.h : wa.h);
+    back.scale.set(bw, bh, 1); back.material.uniforms.uSize.value.set(bw, bh); back.material.uniforms.uA.value = lerp(wa.a, wb.a, e);
+    cam.setViewOffset(vw, vh, -cf.ox * vw, cf.oy * vh, vw, vh);
+    cam.updateMatrixWorld();
+    X.hw = cf.fw / 2;
+    const mOn = X.mouseOn;
+    if (mOn) { ndc.set(X.mx / vw * 2 - 1, -(X.my / vh) * 2 + 1); ray.setFromCamera(ndc, cam); if (!ray.ray.intersectPlane(plane, hit)) hit.set(999, 999, 0); }
+    sf += (X.rowF - sf) * (RM ? 1 : 1 - Math.exp(-dt * 4));
+    let dist_ct = 0, changed = false;
+    const kr = Math.round(p);
+    if ((idleT -= dt) <= 0 && !RM && X.intro >= 1) {
+      idleT = 0.45 + Math.random() * 0.6;
+      if (Math.abs(p - kr) < 0.3 && (kr === 0 || kr === 3 || kr === 4 || kr === 6)) for (let n = 0; n < 1; n++) { const tj = T[(Math.random() * N) | 0]; if (tj.dT <= 0) { tj.dc = 1 + Math.floor(Math.random() * (WL - 9)); tj.dT = 1.3; } }
+    }
+    for (let i = 0; i < N; i++) {
+      const t = T[i];
+      const lf = ease(clamp((u - ORD[i] * 0.45) / 0.55, 0, 1));
+      F[k](i, X, A);
+      if (lf <= 0) cp(A, O); else { F[k + 1](i, X, B); if (lf >= 1) cp(B, O); else mix(A, B, lf, i, O); }
+      let tc = O.c;
+      if (X.intro < 1) {
+        const fi = ease(clamp((X.intro - ORD[i] * 0.55) / 0.45, 0, 1)), s = Math.sin(Math.PI * fi);
+        const sx = (R1[i] - 0.5) * 60, sy = (R2[i] - 0.5) * 40, sz = -70 - R3[i] * 60;
+        O.x = lerp(sx, O.x, fi) + (R4[i] - 0.5) * 4 * s; O.y = lerp(sy, O.y, fi); O.z = lerp(sz, O.z, fi);
+        _q.set(O.qx, O.qy, O.qz, O.qw); _e.set(R2[i] * 6, R3[i] * 6, R4[i] * 6); _q2.setFromEuler(_e); _q2.slerp(_q, fi); setQ(O, _q2);
+        if (fi < 0.45) tc = DC[i];
+      }
+      t.px = O.x;
+      let extraRx = 0, extraRy = 0, dz = 0;
+      if (mOn) {
+        const dx = hit.x - O.x, dy = hit.y - O.y, w = Math.exp(-(dx * dx + dy * dy) / 11.5);
+        if (w > 0.02) { dz = w * 1.5; extraRx = -dy * 0.09 * w; extraRy = dx * 0.09 * w; }
+        if (w > 0.5 && X.mspeed > 14 && t.dT <= 0 && dist_ct < 3 && !RM) { t.dc = 1 + Math.floor(Math.random() * (WL - 9)); t.dT = 1.1; dist_ct++; }
+      }
+      if (t.dT > 0) { t.dT -= dt; tc = t.dc; }
+      t.tc = tc;
+      PXA[i * 3] = O.x; PXA[i * 3 + 1] = O.y; PXA[i * 3 + 2] = O.z + dz;
+      P.set(O.x, O.y, O.z + dz); Qd.set(O.qx, O.qy, O.qz, O.qw);
+      if (extraRx || extraRy) { _e.set(extraRx, extraRy, 0); _q2.setFromEuler(_e); Qd.premultiply(_q2); }
+      S.set(O.s, O.s, O.s); M.compose(P, Qd, S);
+      plate.setMatrixAt(i, M);
+      /* flip logic */
+      if (t.fl >= 0) {
+        t.fl += dt / FD;
+        if (t.fl >= 1) {
+          t.fl = -1; t.cur = t.next; curA.array[i] = t.cur; changed = true;
+        }
+      }
+      if (t.fl < 0 && t.cur !== t.tc) {
+        const steps = (t.tc - t.cur + WL) % WL;
+        if (steps > 9) { t.cur = (t.tc - 8 + WL) % WL; curA.array[i] = t.cur; }
+        t.next = (t.cur + 1) % WL; nextA.array[i] = t.next; t.fl = 0; changed = true;
+      }
+      if (t.fl >= 0) { const a = Math.PI * t.fl * t.fl * (2 - t.fl); Rx.makeRotationX(a); Mf.multiplyMatrices(M, Rx); flap.setMatrixAt(i, Mf); } else flap.setMatrixAt(i, M);
+    }
+    plate.instanceMatrix.needsUpdate = true; flap.instanceMatrix.needsUpdate = true;
+    if (changed) { curA.needsUpdate = true; nextA.needsUpdate = true; }
+    renderer.render(scene, cam);
+  }
+  const _pv = new THREE.Vector3();
+  function project(x, y, z, out) { _pv.set(x, y, z).project(cam); out.x = (_pv.x * 0.5 + 0.5) * vw; out.y = (-_pv.y * 0.5 + 0.5) * vh; out.ok = _pv.z < 1; }
+  function tilePos(i, out) { out.x = PXA[i * 3]; out.y = PXA[i * 3 + 1]; out.z = PXA[i * 3 + 2]; }
+  resize();
+  return { render, resize, project, tilePos, ringR: RING_R };
+}
+
+/* ====================================================================
+   Page motion: split text, GSAP for the page, Lenis for the scroll
+   ==================================================================== */
+let lenis = null, lastW = innerWidth;
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function lineSplit(p) {
+  p.innerHTML = p.dataset.t.split(' ').map(w => '<span class="lw">' + esc(w) + '</span>').join(' ');
+  const lines = []; let top = null;
+  [...p.children].forEach(w => { const t = w.offsetTop; if (top === null || Math.abs(t - top) > 4) { lines.push([]); top = t; } lines[lines.length - 1].push(w.textContent); });
+  p.innerHTML = lines.map(l => '<span class="ln"><span class="li">' + esc(l.join(' ')) + '</span></span>').join('');
+  return p.querySelectorAll('.li');
+}
+function buildLines() {
+  document.querySelectorAll('.copy p, .tl-row p').forEach(p => {
+    if (p.classList.contains('fill') || p.id === 'last-p' || p.closest('.stat')) return;
+    if (p._tw) { if (p._tw.scrollTrigger) p._tw.scrollTrigger.kill(); p._tw.kill(); p._tw = null; }
+    if (!p.dataset.t) p.dataset.t = p.textContent.trim().replace(/\s+/g, ' ');
+    const li = lineSplit(p);
+    if (p.dataset.done) return;
+    p._tw = gsap.from(li, { yPercent: 108, opacity: 0, duration: 1.15, ease: 'power4.out', stagger: 0.09, scrollTrigger: { trigger: p, start: 'top 93%', once: true, onEnter: () => { p.dataset.done = '1'; } } });
+  });
+  ScrollTrigger.refresh();
+}
+function pageMotion() {
+  if (window.Lenis && !RM) { try { lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 }); } catch (e) { lenis = null; } }
+  if (!window.gsap || !window.ScrollTrigger || RM) return;
+  gsap.registerPlugin(ScrollTrigger);
+  if (lenis) lenis.on('scroll', ScrollTrigger.update);
+  /* headings: character split, masked rise with blur */
+  document.querySelectorAll('h2').forEach(h => {
+    const txt = h.textContent.trim();
+    h.setAttribute('aria-label', txt);
+    h.innerHTML = txt.split(/\s+/).map(w => '<span class="sw" aria-hidden="true">' + [...w].map(c => '<span class="sc">' + esc(c) + '</span>').join('') + '</span>').join(' ');
+    gsap.from(h.querySelectorAll('.sc'), { yPercent: 120, rotate: 8, opacity: 0, filter: 'blur(10px)', duration: 1.3, ease: 'expo.out', stagger: 0.03, scrollTrigger: { trigger: h, start: 'top 90%', once: true } });
+  });
+  buildLines();
+  /* statement: words fill from muted to full as you read */
+  document.querySelectorAll('.fill').forEach(el => {
+    const t = el.textContent.trim().replace(/\s+/g, ' ');
+    el.setAttribute('aria-label', t);
+    el.innerHTML = t.split(' ').map(w => '<span class="fw" aria-hidden="true">' + esc(w) + '</span>').join(' ');
+    gsap.fromTo(el.querySelectorAll('.fw'), { opacity: 0.14 }, { opacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 84%', end: 'bottom 50%', scrub: 0.6 } });
+  });
+  /* section heads: hairline draws, labels rise */
+  gsap.utils.toArray('.sec-h').forEach(h => {
+    const tl = gsap.timeline({ scrollTrigger: { trigger: h, start: 'top 94%', once: true } });
+    tl.fromTo(h, { '--s': 0 }, { '--s': 1, duration: 1.5, ease: 'expo.out' }).from(h.children, { y: 14, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.1 }, 0.15);
+  });
+  gsap.utils.toArray('.tl-row').forEach(row => {
+    const fr = row.querySelector('.yr'), tx = row.lastElementChild;
+    gsap.fromTo(fr, { y: 110 }, { y: -60, ease: 'none', scrollTrigger: { trigger: row, start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.fromTo(tx, { y: -24 }, { y: 24, ease: 'none', scrollTrigger: { trigger: row, start: 'top bottom', end: 'bottom top', scrub: true } });
+  });
+  gsap.utils.toArray('.band-in').forEach((b, i) => {
+    gsap.fromTo(b, { x: i ? '-35%' : '0%' }, { x: i ? '0%' : '-35%', ease: 'none', scrollTrigger: { trigger: b.parentNode, start: 'top bottom', end: 'bottom top', scrub: true,
+      onUpdate: s => gsap.to(b, { skewX: clamp(s.getVelocity() / -350, -14, 14), duration: 0.35, overwrite: 'auto' }) } });
+  });
+  gsap.from('.stat', { y: 70, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: '.stats', start: 'top 82%' } });
+  gsap.utils.toArray('.kicker').forEach(k => gsap.fromTo(k, { y: 40 }, { y: -40, ease: 'none', scrollTrigger: { trigger: k.closest('section'), start: 'top bottom', end: 'bottom top', scrub: true } }));
+  gsap.fromTo('.sources .wm', { yPercent: 30 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.sources', start: 'top bottom', end: 'bottom bottom', scrub: true } });
+  gsap.from('.mh > *', { y: -14, opacity: 0, duration: 1.2, delay: 1.1, ease: 'power3.out', stagger: 0.08 });
+  gsap.from('.scrollcue', { opacity: 0, duration: 1.2, delay: 2, ease: 'power2.out' });
+  ScrollTrigger.refresh();
+}
+function goTo(sel) {
+  if (sel === '#top') { if (lenis) lenis.scrollTo(0, { duration: 2 }); else scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
+  const el = $(sel); if (!el) return;
+  if (lenis) lenis.scrollTo(el, { duration: 2, easing: t => 1 - Math.pow(1 - t, 4) }); else el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+}
+document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goTo(a.dataset.go); }));
+$('#totop').addEventListener('click', () => goTo('#top'));
+
+/* ====================================================================
+   State read by the loop
+   ==================================================================== */
+const tlRows = [...document.querySelectorAll('.tl-row')];
+const heroCaps = [...document.querySelectorAll('#hero-cap li')], phasesEl = [...document.querySelectorAll('#phases > div')];
+const srcEl = $('.sources');
+const navLinks = [...document.querySelectorAll('.mh-nav a')], prog = $('#prog');
+let mouseX = -1, mouseY = -1, prevMX = -1, prevMY = -1, mspeed = 0, touch = false, prevScroll = scrollY, ticks = 0, navOn = -2;
+addEventListener('pointermove', e => { touch = e.pointerType === 'touch'; if (touch) return; mouseX = e.clientX; mouseY = e.clientY; }, { passive: true });
+document.addEventListener('pointerleave', () => { mouseX = -1; });
+function tick() {
+  tlRows.forEach(r => { const b = r.getBoundingClientRect(), c = (b.top + b.bottom) / 2; r.classList.toggle('on', Math.abs(c - innerHeight / 2) < Math.max(140, b.height * 0.55)); });
+}
+
+/* ---------- the loop ---------- */
+let world = null, pS = 0, introOn = false, prevT = performance.now();
+const X = { end: 0, rowF: 0, cmx: 0, cmy: 0, vel: 0, row: -1, clk: { ha: 0, ma: 0, sa: 0 }, t: 0, roll: 0, tl: 0, stat: 0, q: 0, lastPhase: 0, intro: 0, mx: 0, my: 0, mouseOn: false, mspeed: 0, hw: 10 };
+const secs = ['#s1', '#s2', '#s3', '#s4', '#s5', '#s6'].map(s => $(s));
+const ghostEls = [...document.querySelectorAll('#ghosts span')];
+const LASTP = ['It took three days to take it down. Scroll to run them.', 'It took three days to take it down. Scroll to run them.', 'The board went to the Railroad Museum of Pennsylvania.'];
+let lastPTxt = 0;
+const pt = { x: 0, y: 0, z: 0 }, pp = { x: 0, y: 0, ok: true };
+const pinList = [];
+function buildPins() {
+  const host = $('#pins'), mob = () => PORT;
+  const defs = [
+    { k: 1, tile: () => 138, label: 'Minute hand, 11 tiles', side: 'r' },
+    { k: 1, tile: () => 10, label: 'Text ring, 60 tiles', side: 'r' },
+    { k: 2, pt: [0, 0, 4.25], label: 'One pallet', side: 'l' },
+    { k: 2, pt: [4.3, 2.4, 3.4], label: 'Five rolls, 36 pallets each', side: 'l' },
+    { k: 3, pt: [0, -8.9, 0], dyn: () => ['Tower clock face', 'A roll of flaps', 'A moving sign', 'Concentric pallets', 'The station board', 'A relaunch', 'An iron roof', 'Coming down', 'A wing', 'The last column', 'A globe, 300 years'][Math.max(0, X.row)], label: '', side: 'r' },
+    { k: 4, tile: () => 20, label: 'Three rings, 60 tiles each', side: 'r' },
+    { k: 5, tile: () => 2, label: '30th Street Station', side: 'r' }
+  ];
+  defs.forEach(d => {
+    const el = document.createElement('div'); el.className = 'pin ' + d.side;
+    el.innerHTML = '<i></i><b></b><span>' + d.label + '</span>'; host.appendChild(el);
+    pinList.push(Object.assign({ el }, d));
+  });
+}
+buildPins();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (lenis) lenis.raf(now);
+  const dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
+  const sy = scrollY, vh = innerHeight, dy = sy - prevScroll; prevScroll = sy;
+
+  /* scene progress */
+  const ymid = sy + vh / 2; let p = 0;
+  const rects = secs.map(s => s.getBoundingClientRect());
+  rects.forEach(r => { p += clamp((ymid - (r.top + sy - 0.45 * vh)) / (0.6 * vh), 0, 1); });
+  pS += (p - pS) * (RM ? 1 : 0.14); if (Math.abs(p - pS) < 0.0005) pS = p;
+  X.t += dt; X.vel += (dy - X.vel) * 0.15;
+  X.roll = clamp(-rects[1].top / Math.max(1, rects[1].height - vh), 0, 1);
+  X.tl = clamp((vh - rects[2].top) / (rects[2].height + vh), 0, 1);
+  X.stat = clamp((vh - rects[3].top) / (rects[3].height + vh), 0, 1);
+  X.q = clamp(-rects[4].top / Math.max(1, rects[4].height - vh), 0, 1);
+  let row = -1; for (let k = 0; k < tlRows.length; k++) { const b = tlRows[k].getBoundingClientRect(); if (b.top < vh * 0.62) row = k; }
+  X.row = rects[2].top > vh * 0.7 ? -1 : row;
+  X.end = clamp((-rects[5].top - 0.35 * vh) / (0.55 * vh), 0, 1) * (1 - clamp((vh * 0.95 - srcEl.getBoundingClientRect().top) / (0.45 * vh), 0, 1));
+  { let rf = 0; for (let k = 0; k < tlRows.length; k++) { const b = tlRows[k].getBoundingClientRect(); if (b.top < vh * 0.62) { const fr = clamp(((vh * 0.62 - b.top) / b.height - 0.5) / 0.5, 0, 1); rf = k + (k < tlRows.length - 1 ? fr * fr * (3 - 2 * fr) : 0); } } X.rowF = rf; }
+  const dnow = new Date(), sec = dnow.getSeconds() + dnow.getMilliseconds() / 1000, mn = dnow.getMinutes() + sec / 60;
+  X.clk.sa = Math.floor(sec) * Math.PI / 30 + Math.min(1, (sec % 1) * 6) * Math.PI / 30; X.clk.ma = mn * Math.PI / 30; X.clk.ha = ((dnow.getHours() % 12) + mn / 60) * Math.PI / 6;
+  X.lastPhase = X.q < 0.3 ? 0 : 1;
+  const dp = X.q < 0.3 ? 0 : X.q < 0.62 ? 1 : 2;
+  if (dp !== lastDom) { lastDom = dp; phasesEl.forEach((x, k) => x.classList.toggle('on', k === dp)); $('#last-p').textContent = LASTP[dp]; }
+  if (introOn && X.intro < 1) X.intro = RM ? 1 : Math.min(1, X.intro + dt / 3.4);
+  X.mouseOn = mouseX >= 0 && !touch && !RM; X.mx = mouseX; X.my = mouseY;
+  if (prevMX >= 0 && mouseX >= 0) mspeed = mspeed * 0.8 + Math.hypot(mouseX - prevMX, mouseY - prevMY) * 0.2; else mspeed *= 0.8;
+  prevMX = mouseX; prevMY = mouseY; X.mspeed = mspeed;
+
+  if (lenis) { const want = rects[2].top < vh * 0.5 && rects[2].bottom > vh * 0.5 ? 0.5 : 0.9; if (lenis.options.wheelMultiplier !== want) lenis.options.wheelMultiplier = lenis.options.wheelMultiplier + (want - lenis.options.wheelMultiplier) * 0.1; }
+  /* masthead: progress hairline and the chapter you are in */
+  prog.style.transform = 'scaleX(' + clamp(sy / Math.max(1, document.documentElement.scrollHeight - vh), 0, 1).toFixed(4) + ')';
+  let on = -1; rects.forEach((r, k) => { if (r.top < vh * 0.5) on = k; });
+  if (on !== navOn) { navOn = on; navLinks.forEach((a, k) => { a.classList.toggle('on', k === on); if (k === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
+
+  if (world && introOn) {
+    world.render(pS, X, dt);
+    /* layer 1: ghost type drifts slower than the page, and leans away from the cursor */
+    const mxn = X.mouseOn ? X.mx / innerWidth - 0.5 : 0, myn = X.mouseOn ? X.my / vh - 0.5 : 0;
+    ghostEls.forEach((g, k) => {
+      const w = clamp(1 - Math.abs(pS - k) * 1.8, 0, 1);
+      g.style.opacity = (w * 0.55).toFixed(3);
+      if (w > 0) g.style.transform = 'translate3d(' + (-50 - mxn * 4 + (pS - k) * -14 + Math.sin(X.t * 0.15 + k) * 0.8).toFixed(2) + '%,' + (-50 + (pS - k) * 26 + myn * 3 + Math.cos(X.t * 0.12 + k) * 0.8).toFixed(2) + '%,0)';
+    });
+    /* layer 3: pins ride on specific tiles */
+    pinList.forEach(pn => {
+      const w = clamp(1 - Math.abs(pS - pn.k) * 2.4, 0, 1);
+      if (w <= 0.01) { pn.el.style.opacity = 0; return; }
+      if (pn.dyn) { const tx = pn.dyn(); if (pn.last !== tx) { pn.last = tx; pn.el.lastChild.textContent = tx; } }
+      if (pn.tile) world.tilePos(pn.tile(), pt); else { pt.x = pn.pt[0]; pt.y = pn.pt[1]; pt.z = pn.pt[2]; }
+      world.project(pt.x, pt.y, pt.z, pp);
+      pn.el.style.opacity = pp.ok ? w.toFixed(2) : 0;
+      pn.el.style.transform = 'translate3d(' + pp.x.toFixed(1) + 'px,' + pp.y.toFixed(1) + 'px,0)';
+    });
+  }
+  if (++ticks % 6 === 0) tick();
+}
+
+let rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => {
+  if (world) world.resize();
+  if (window.ScrollTrigger) { if (innerWidth !== lastW && window.gsap && !RM) buildLines(); ScrollTrigger.refresh(); }
+  lastW = innerWidth;
+}, 200); });
+
+/* ---------- start ---------- */
+async function boot() {
+  if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, sleep(1200)]);
+  try { world = await initWorld(); } catch (e) { world = null; }
+  if (world) { document.documentElement.classList.add('gl'); introOn = true; if (RM) X.intro = 1; }
+  pageMotion();
+  if (RM) { heroCaps[0].classList.remove('on'); heroCaps[1].classList.add('on'); return; }
+  await sleep(world ? 4400 : 2000);
+  heroCaps[0].classList.remove('on'); heroCaps[1].classList.add('on');
+}
+requestAnimationFrame(loop);
+boot();
+})();
+</script>
+
+</body></html>
